@@ -1,0 +1,238 @@
+[
+  {
+    "type": "client",
+    "name": "display_products",
+    "description": "Display products on the customer's screen. Call this when discussing menu items so the customer can see them visually. Use product IDs from the menu.",
+    "disable_interruptions": false,
+    "force_pre_tool_speech": "auto",
+    "tool_call_sound": null,
+    "tool_call_sound_behavior": "auto",
+    "tool_error_handling_mode": "auto",
+    "execution_mode": "immediate",
+    "assignments": [],
+    "expects_response": true,
+    "response_timeout_secs": 10,
+    "parameters": [
+      {
+        "id": "product_ids",
+        "type": "array",
+        "description": "List of product IDs to display on screen (e.g., [\"big-mac\", \"fries\", \"spicy-mc-crispy\"])",
+        "items": {
+          "id": "product_ids_item",
+          "type": "string",
+          "value_type": "llm_prompt",
+          "description": "A product ID from the menu",
+          "dynamic_variable": "",
+          "constant_value": "",
+          "enum": null,
+          "is_system_provided": false,
+          "required": false
+        },
+        "required": true,
+        "value_type": "llm_prompt"
+      }
+    ],
+    "dynamic_variables": {
+      "dynamic_variable_placeholders": {}
+    }
+  },
+  {
+    "type": "client",
+    "name": "show_customizations",
+    "description": "Show available toppings, sauces, or sizes on the customer's screen. Only call when the customer asks about options (e.g., 'what toppings do you have?', 'what sizes?', 'what sauces are available?'). Do NOT call this automatically.",
+    "disable_interruptions": false,
+    "force_pre_tool_speech": "auto",
+    "tool_call_sound": null,
+    "tool_call_sound_behavior": "auto",
+    "tool_error_handling_mode": "auto",
+    "execution_mode": "immediate",
+    "assignments": [],
+    "expects_response": true,
+    "response_timeout_secs": 10,
+    "parameters": [
+      {
+        "id": "type",
+        "type": "string",
+        "value_type": "llm_prompt",
+        "description": "Which options to show: 'toppings' for burger toppings, 'sauces' for burger sauces, 'sizes' for size/variant options of a specific product.",
+        "dynamic_variable": "",
+        "constant_value": "",
+        "enum": ["toppings", "sauces", "sizes"],
+        "is_system_provided": false,
+        "required": true
+      },
+      {
+        "id": "product_id",
+        "type": "string",
+        "value_type": "llm_prompt",
+        "description": "Product ID — required when type is 'sizes' (e.g., 'fries', 'coca-cola'). Not needed for toppings/sauces.",
+        "dynamic_variable": "",
+        "constant_value": "",
+        "enum": null,
+        "is_system_provided": false,
+        "required": false
+      }
+    ],
+    "dynamic_variables": {
+      "dynamic_variable_placeholders": {}
+    }
+  },
+  {
+    "type": "client",
+    "name": "cart_apply",
+    "description": "Add, update, or remove items from the customer's cart. For burgers, always include the full toppings and sauces arrays (defaults unless customized). For items with sizes, include the selected variant.",
+    "disable_interruptions": false,
+    "force_pre_tool_speech": "auto",
+    "tool_call_sound": null,
+    "tool_call_sound_behavior": "auto",
+    "tool_error_handling_mode": "auto",
+    "execution_mode": "immediate",
+    "assignments": [],
+    "expects_response": true,
+    "response_timeout_secs": 10,
+    "parameters": [
+      {
+        "id": "action",
+        "type": "string",
+        "value_type": "llm_prompt",
+        "description": "The cart action to perform.",
+        "dynamic_variable": "",
+        "constant_value": "",
+        "enum": ["add", "update", "remove"],
+        "is_system_provided": false,
+        "required": true
+      },
+      {
+        "id": "product_name",
+        "type": "string",
+        "value_type": "llm_prompt",
+        "description": "Name of the product (e.g., 'Big Mac', 'Fries'). Required for 'add'.",
+        "dynamic_variable": "",
+        "constant_value": "",
+        "enum": null,
+        "is_system_provided": false,
+        "required": false
+      },
+      {
+        "id": "quantity",
+        "type": "number",
+        "value_type": "llm_prompt",
+        "description": "Quantity of the item. Defaults to 1.",
+        "dynamic_variable": "",
+        "constant_value": "",
+        "enum": null,
+        "is_system_provided": false,
+        "required": false
+      },
+      {
+        "id": "variant",
+        "type": "string",
+        "value_type": "llm_prompt",
+        "description": "Size/variant name for items with sizes (e.g., 'Small', 'Medium', 'Large', 'Regular', 'Snack Size'). Required for items that have size options.",
+        "dynamic_variable": "",
+        "constant_value": "",
+        "enum": null,
+        "is_system_provided": false,
+        "required": false
+      },
+      {
+        "id": "toppings",
+        "type": "array",
+        "description": "Full list of toppings for the burger. Only for burgers. Include ALL desired toppings (not just changes). Omit toppings the customer doesn't want.",
+        "items": {
+          "id": "toppings_item",
+          "type": "string",
+          "value_type": "llm_prompt",
+          "description": "Topping name (e.g., 'Lettuce', 'Tomato', 'Cheddar Cheese', 'White Cheese', 'Onion', 'Pickles')",
+          "dynamic_variable": "",
+          "constant_value": "",
+          "enum": null,
+          "is_system_provided": false,
+          "required": false
+        },
+        "required": false,
+        "value_type": "llm_prompt"
+      },
+      {
+        "id": "sauces",
+        "type": "array",
+        "description": "Full list of sauces for the burger. Only for burgers. Include ALL desired sauces.",
+        "items": {
+          "id": "sauces_item",
+          "type": "string",
+          "value_type": "llm_prompt",
+          "description": "Sauce name (e.g., 'Ketchup', 'Mustard', 'Mayonnaise', 'Big Mac Sauce')",
+          "dynamic_variable": "",
+          "constant_value": "",
+          "enum": null,
+          "is_system_provided": false,
+          "required": false
+        },
+        "required": false,
+        "value_type": "llm_prompt"
+      },
+      {
+        "id": "line_item_id",
+        "type": "string",
+        "value_type": "llm_prompt",
+        "description": "The unique ID of an existing cart line item. Use for 'update' or 'remove' actions.",
+        "dynamic_variable": "",
+        "constant_value": "",
+        "enum": null,
+        "is_system_provided": false,
+        "required": false
+      }
+    ],
+    "dynamic_variables": {
+      "dynamic_variable_placeholders": {}
+    }
+  },
+  {
+    "type": "client",
+    "name": "get_cart",
+    "description": "Get the current cart contents and total. Call this when the customer asks about their order or total.",
+    "disable_interruptions": false,
+    "force_pre_tool_speech": "auto",
+    "tool_call_sound": null,
+    "tool_call_sound_behavior": "auto",
+    "tool_error_handling_mode": "auto",
+    "execution_mode": "immediate",
+    "assignments": [],
+    "expects_response": true,
+    "response_timeout_secs": 10,
+    "parameters": [],
+    "dynamic_variables": {
+      "dynamic_variable_placeholders": {}
+    }
+  },
+  {
+    "type": "client",
+    "name": "place_order",
+    "description": "Place the customer's order. Only call after explicit confirmation. Cart must not be empty.",
+    "disable_interruptions": true,
+    "force_pre_tool_speech": "auto",
+    "tool_call_sound": null,
+    "tool_call_sound_behavior": "auto",
+    "tool_error_handling_mode": "auto",
+    "execution_mode": "immediate",
+    "assignments": [],
+    "expects_response": true,
+    "response_timeout_secs": 30,
+    "parameters": [
+      {
+        "id": "confirm",
+        "type": "boolean",
+        "value_type": "llm_prompt",
+        "description": "Set to true only when the customer has explicitly confirmed they want to place the order.",
+        "dynamic_variable": "",
+        "constant_value": "",
+        "enum": null,
+        "is_system_provided": false,
+        "required": true
+      }
+    ],
+    "dynamic_variables": {
+      "dynamic_variable_placeholders": {}
+    }
+  }
+]
