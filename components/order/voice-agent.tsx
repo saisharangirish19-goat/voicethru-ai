@@ -15,6 +15,7 @@ import { products, toppings, sauces } from '@/lib/menu';
 import { storeConfig } from '@/lib/store-config';
 import { Mic, MicOff, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { upsertDraftOrder, confirmOrder, deleteOrder } from '@/lib/orders-db';
 
 type VoiceStatus = 'idle' | 'connecting' | 'connected';
 
@@ -38,6 +39,7 @@ export const VoiceAgent = forwardRef<VoiceAgentHandle, {
   const { items, addItem, updateItemQuantity, updateItemDetails, removeItem, clearCart } = useCart();
   const hasCartItems = items.length > 0;
 
+  const sessionIdRef = useRef<string | null>(null);
   const tokenRef = useRef<{ value: string; fetchedAt: number } | null>(null);
   const onItemAddedRef = useRef(onItemAdded);
   onItemAddedRef.current = onItemAdded;
@@ -63,6 +65,12 @@ export const VoiceAgent = forwardRef<VoiceAgentHandle, {
 
   const itemsRef = useRef(items);
   itemsRef.current = items;
+
+  // Sync cart changes to Firestore in real time
+  useEffect(() => {
+    if (!sessionIdRef.current || items.length === 0) return;
+    upsertDraftOrder(sessionIdRef.current, items).catch(console.error);
+  }, [items]);
 
   const handleDisplayProducts = useCallback(
     (params: { product_ids: string[] }) => {
@@ -240,6 +248,11 @@ export const VoiceAgent = forwardRef<VoiceAgentHandle, {
       const totals = calculateTotals(currentItems);
       const orderId = `ORD-${Date.now().toString(36).toUpperCase()}`;
 
+      if (sessionIdRef.current) {
+        await confirmOrder(sessionIdRef.current, orderId, currentItems).catch(console.error);
+        sessionIdRef.current = null;
+      }
+
       clearCart();
       onOrderPlaced(orderId);
 
@@ -265,6 +278,10 @@ export const VoiceAgent = forwardRef<VoiceAgentHandle, {
       setStatus('idle');
       tokenRef.current = null;
       fetchToken().catch(() => {});
+      if (sessionIdRef.current && itemsRef.current.length === 0) {
+        deleteOrder(sessionIdRef.current).catch(() => {});
+      }
+      sessionIdRef.current = null;
     },
     onError: (error) => {
       console.error('Voice agent error:', error);
@@ -294,6 +311,7 @@ export const VoiceAgent = forwardRef<VoiceAgentHandle, {
     setStatus('connecting');
     try {
       const token = await getToken();
+      sessionIdRef.current = `session-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       await conversation.startSession({
         conversationToken: token,
         dynamicVariables: {
