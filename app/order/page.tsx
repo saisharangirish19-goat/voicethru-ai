@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback, useRef } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { storeConfig } from '@/lib/store-config';
 import { products } from '@/lib/menu';
@@ -51,6 +51,21 @@ function OrderContent() {
     setHighlightedIds(new Set(ids));
     setCustomization(null);
   }, []);
+
+  // Auto-show sizes when a single product with variants is highlighted
+  useEffect(() => {
+    if (highlightedIds.size !== 1) return;
+    const product = products.find((p) => highlightedIds.has(p.id));
+    if (!product?.variants?.length) return;
+    setCustomization({
+      type: 'sizes',
+      items: product.variants.map((v: { name: string; price: number }) => ({
+        name: v.name,
+        price: v.price,
+        image: null,
+      })),
+    });
+  }, [highlightedIds]);
 
   const handleShowCustomizations = useCallback((data: CustomizationData) => {
     setCustomization(data);

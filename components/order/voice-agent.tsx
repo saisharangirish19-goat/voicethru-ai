@@ -16,6 +16,9 @@ import { storeConfig } from '@/lib/store-config';
 import { Mic, MicOff, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { upsertDraftOrder, confirmOrder, deleteOrder } from '@/lib/orders-db';
+
+// Pre-computed once at module load — menu data never changes at runtime
+const MENU_STRING = menuToAgentString();
 import { useLanguage } from '@/lib/language-context';
 import type { Language } from '@/lib/i18n';
 
@@ -329,7 +332,7 @@ export const VoiceAgent = forwardRef<VoiceAgentHandle, {
       await conversation.startSession({
         conversationToken: token,
         dynamicVariables: {
-          menu: menuToAgentString(),
+          menu: MENU_STRING,
           restaurant_name: storeConfig.name,
         },
       });

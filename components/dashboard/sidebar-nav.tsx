@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { ShoppingBag, LayoutGrid, Settings, ExternalLink } from 'lucide-react';
+import { ShoppingBag, LayoutGrid, Settings, ExternalLink, LogOut } from 'lucide-react';
 import { storeConfig } from '@/lib/store-config';
 import { cn } from '@/lib/utils';
 
@@ -65,6 +65,13 @@ export function SidebarNav() {
           <ExternalLink className="h-4 w-4 shrink-0" />
           Customer View
         </Link>
+        <a
+          href="/auth/logout"
+          className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-destructive transition-colors"
+        >
+          <LogOut className="h-4 w-4 shrink-0" />
+          Sign out
+        </a>
       </div>
     </aside>
   );

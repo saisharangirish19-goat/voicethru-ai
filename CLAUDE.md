@@ -8,8 +8,8 @@ AI-powered drive-thru voice ordering demo for McDonald's. Uses ElevenLabs realti
 - **Styling**: Tailwind CSS v4 + shadcn/ui (radix-lyra style, neutral base)
 - **Voice**: ElevenLabs Realtime Agents SDK (`@elevenlabs/react` v0.14.1) via WebRTC
 - **Database**: Firebase 12.10.0 (Firestore) — orders only; menu is still static
+- **Auth**: `@auth0/nextjs-auth0` — protects `/dashboard` routes
 - **Icons**: lucide-react
-- **No auth** — dashboard is publicly accessible (hackathon scope)
 
 ## Architecture
 
@@ -29,34 +29,38 @@ app/
       page.tsx                — Settings page (placeholder)
   order/
     page.tsx                  — Customer ordering page (products, voice agent, cart)
-  store/
-    page.tsx                  — Store page (exists, purpose TBD)
   api/
+    auth/[auth0]/
+      route.ts                — Auth0 callback handler
     elevenlabs/
       signed-url/
         route.ts              — GET: fetches WebRTC conversation token from ElevenLabs API
+
+middleware.ts                 — Protects /dashboard routes with Auth0
 
 components/
   theme-provider.tsx          — next-themes provider
   ui/                         — shadcn primitives (button, badge, card, tabs, sheet, separator, dialog)
   order/
-    voice-agent.tsx           — ElevenLabs SDK integration, mic button with audio-reactive rings, 4 client tools, Firebase order sync
-    product-card.tsx          — Product card with image, name, price, highlight ring
+    voice-agent.tsx           — ElevenLabs SDK integration, mic button with audio-reactive rings, 6 client tools, Firebase order sync
+    product-card.tsx          — Product card with image, name, price, highlight effect
     cart-panel.tsx            — Cart with line items, quantity controls, subtotal/tax/total
     mobile-cart-sheet.tsx     — Bottom sheet cart for mobile
     flying-food.tsx           — Animated item flying from product card to cart (Web Animations API)
   dashboard/
-    sidebar-nav.tsx           — Desktop sidebar navigation
+    sidebar-nav.tsx           — Desktop sidebar navigation with logout
     mobile-nav.tsx            — Mobile top bar + bottom tab navigation
 
 lib/
   menu.js                     — All menu data + helper functions (single source of truth)
   store-config.js             — Store identity (name, slug, logo, currency, taxRate, brand colors)
   cart-context.tsx            — CartProvider + useCart hook (React Context + useReducer)
-  cart-utils.ts               — calculateTotals, cartToAgentString, menuToAgentString, findProduct, resolveToppingsCost, resolveVariantPrice
+  cart-utils.ts               — calculateTotals, cartToAgentString (includes line_item_id), menuToAgentString, findProduct, resolveToppingsCost, resolveVariantPrice
   utils.ts                    — cn() helper
   firebase.ts                 — Firebase app initialization (credentials hardcoded, not env vars)
   orders-db.ts                — Firestore order CRUD: upsertDraftOrder, confirmOrder, deleteOrder
+  i18n.ts                     — EN/FR translations + menuTranslations + translateMenuItem()
+  language-context.tsx        — LanguageProvider + useLanguage() hook
 
 agents/
   instruction.md              — Agent system prompt (copy to ElevenLabs dashboard)
@@ -70,16 +74,16 @@ Single JS file exporting all menu data. No database.
 
 ### Exports
 
-- `categories` — 4 categories: Burgers, Fries & Sides, Drinks, Sweets & Treats (each with `image` from a hero product)
-- `products` — 18 products with: id, categoryId, name, description, basePrice, image, isActive, isFeatured, defaultToppings, defaultSauces, toppingsCustomizable, variants
+- `categories` — 4 categories: Burgers, Fries & Sides, Drinks, Sweets & Treats
+- `products` — 21 products with: id, categoryId, name, description, basePrice, image, isActive, isFeatured, defaultToppings, defaultSauces, toppingsCustomizable, variants
 - `toppings` — 6 burger toppings (Lettuce, Tomato, Onion, Cheddar Cheese, White Cheese, Pickles)
 - `sauces` — 4 burger sauces (Ketchup, Mustard, Mayonnaise, Big Mac Sauce)
 
-### Product Breakdown (18 total)
+### Product Breakdown (21 total)
 
-- 4 Burgers: Big Mac, Cheeseburger, McCrispy, Spicy McCrispy
+- 7 Burgers: Big Mac, Cheeseburger, McCrispy, Spicy McCrispy, Quarter Pounder with Cheese, McDouble, Filet-O-Fish
 - 3 Fries & Sides: Fries, Poutine, Apple Pie
-- 7 Drinks: Coca-Cola, Coke Zero, Fuze Iced Tea, Blueberry Sprite, 2 Smoothies
+- 6 Drinks: Coca-Cola, Coke Zero, Fuze Iced Tea, Blueberry Sprite, 2 Smoothies
 - 6 Sweets & Treats: 2 McFlurries, 3 Milkshakes, Ice Cream Cone
 
 ### Key Design Decisions
@@ -93,10 +97,9 @@ Single JS file exporting all menu data. No database.
 ## Cart System (`lib/cart-context.tsx` + `lib/cart-utils.ts`)
 
 - **CartLineItem** fields: id, productId, productName, basePrice, variant, toppings[], sauces[], toppingsCost, quantity, lineTotal
-- Explicit `variant`, `toppings[]`, `sauces[]` instead of generic `modifiers[]`
 - Tax calculated at 13% (from storeConfig.taxRate)
-- `cartToAgentString()` formats cart for voice agent context
-- `menuToAgentString()` formats full menu for agent dynamic variables
+- `cartToAgentString()` includes `[line_item_id: ...]` on each line so agent can update/remove correctly
+- `menuToAgentString()` pre-computed at module level in `voice-agent.tsx` (static data, never changes)
 
 ## Voice Agent (`components/order/voice-agent.tsx`)
 
@@ -104,17 +107,19 @@ Uses `@elevenlabs/react` `useConversation` hook with WebRTC.
 
 ### Client Tools (defined in ElevenLabs dashboard, handled client-side)
 
-1. **`display_products`** — highlights products on screen by name (fuzzy match)
-2. **`cart_apply`** — add/update/remove cart items with `action`, `product_name`, `quantity`, `variant`, `toppings[]`, `sauces[]`, `line_item_id`
-3. **`get_cart`** — returns formatted cart string
-4. **`place_order`** — places order after confirmation, generates order ID, finalizes in Firestore
+1. **`display_products`** — highlights products on screen by ID. When exactly 1 product with variants is highlighted, sizes auto-display below (no extra tool call needed)
+2. **`show_customizations`** — shows toppings or sauces grid. Types: `toppings`, `sauces` only (sizes are automatic)
+3. **`cart_apply`** — add/update/remove cart items. Always call `get_cart` before update/remove to get real `line_item_id`
+4. **`get_cart`** — returns formatted cart string with real line_item_ids in brackets
+5. **`place_order`** — places order after confirmation, generates 4-digit order ID, finalizes in Firestore
+6. **`switch_language`** — switches UI language (`en` | `fr`). Agent calls when it detects customer speaking French
 
-### Firebase Order Sync
+### Key Behaviors
 
-- Each session gets a unique ID: `session-{timestamp}-{randomStr}`
-- Cart changes call `upsertDraftOrder` on every update (draft status in Firestore)
-- `place_order` tool calls `confirmOrder` to finalize the order
-- Sessions clean up on disconnect
+- Order IDs are 4-digit random numbers (1000–9999)
+- Bulk order limit: max 10 of any single item, max 20 total (enforced via agent prompt)
+- Firebase cart sync is debounced — agent fires `upsertDraftOrder` 800ms after last cart change
+- `menuToAgentString()` pre-computed once at module load, reused across sessions
 
 ### Token Flow
 
@@ -122,6 +127,14 @@ Uses `@elevenlabs/react` `useConversation` hook with WebRTC.
 2. Server fetches conversation token from ElevenLabs API using `xi-api-key`
 3. Client starts session with `conversationToken` + `dynamicVariables` (menu, restaurant_name)
 4. Token cached for 14 minutes (expires at 15)
+
+## Multi-Language (`lib/i18n.ts` + `lib/language-context.tsx`)
+
+- Default language: English. Switches to French when agent detects French speech
+- `LanguageProvider` wraps the order page. `useLanguage()` hook used in all order components
+- `translateMenuItem(name, language)` translates product names, variant names, toppings, sauces
+- EN/FR toggle button in order page header for manual testing
+- Only the order page is translated — dashboard remains English
 
 ## Order Dashboard (`app/dashboard/orders/page.tsx`)
 
@@ -131,18 +144,17 @@ Real-time admin view of incoming orders via Firestore `onSnapshot`.
 - **Filter tabs**: Active / Completed
 - **Actions**: advance status, delete order (with confirmation dialog)
 - **Live indicators**: green pulsing dot for draft/new orders, time-ago timestamps
-- Draft orders auto-created as customer builds cart via voice agent
-- No auth — publicly accessible (hackathon scope)
+- Protected by Auth0 — must be logged in to access
 
 ## Order Page Layout (`app/order/page.tsx`)
 
-- **Header**: store logo + name, branded red background from storeConfig.brand
-- **Category pills**: horizontal scrollable navigation (Featured + categories)
-- **Product grid**: shows featured by default, switches on category tap, highlights on voice `display_products`
+- **Header**: store logo + name, branded red background, EN/FR language toggle (top right)
+- **Product grid**: shows featured by default, highlights single product with red lift effect on voice focus
+- **Auto-sizes**: when a single product with variants is highlighted, sizes auto-display below
 - **Flying food animation**: item animates from product card to cart on add
 - **Voice agent**: fixed at bottom with audio-reactive volume rings
 - **Cart sidebar**: right side on desktop (w-80), bottom sheet on mobile
-- **Order confirmation**: overlay with order number, dismiss button
+- **Order confirmation**: overlay with 4-digit order number + confetti
 
 ## Conventions
 
@@ -157,6 +169,11 @@ Real-time admin view of incoming orders via Firestore `onSnapshot`.
 ```
 ELEVENLABS_API_KEY=       # Server-only: ElevenLabs API key
 ELEVENLABS_AGENT_ID=      # Server-only: ElevenLabs agent ID
+AUTH0_SECRET=             # 64-char random string (openssl rand -hex 32)
+AUTH0_BASE_URL=           # e.g. http://localhost:3000
+AUTH0_ISSUER_BASE_URL=    # e.g. https://YOUR_DOMAIN.auth0.com
+AUTH0_CLIENT_ID=
+AUTH0_CLIENT_SECRET=
 ```
 
 Note: Firebase credentials are hardcoded in `lib/firebase.ts` (not env vars — hackathon shortcut).

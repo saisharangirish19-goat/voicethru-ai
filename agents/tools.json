@@ -39,7 +39,7 @@
   {
     "type": "client",
     "name": "show_customizations",
-    "description": "Show available toppings, sauces, or sizes on the customer's screen. Always call with type 'sizes' when asking the customer to pick a size. Only call with type 'toppings' or 'sauces' when the customer explicitly asks about those options.",
+    "description": "Show available toppings or sauces on the customer's screen. Only call when the customer explicitly asks about those options (e.g. 'what toppings?', 'what sauces?'). Do NOT use for sizes — sizes auto-display on screen when a product is shown.",
     "disable_interruptions": false,
     "force_pre_tool_speech": "auto",
     "tool_call_sound": null,
@@ -54,23 +54,12 @@
         "id": "type",
         "type": "string",
         "value_type": "llm_prompt",
-        "description": "Which options to show: 'toppings' for burger toppings, 'sauces' for burger sauces, 'sizes' for size/variant options of a specific product.",
+        "description": "Which options to show: 'toppings' for burger toppings, 'sauces' for burger sauces.",
         "dynamic_variable": "",
         "constant_value": "",
-        "enum": ["toppings", "sauces", "sizes"],
+        "enum": ["toppings", "sauces"],
         "is_system_provided": false,
         "required": true
-      },
-      {
-        "id": "product_id",
-        "type": "string",
-        "value_type": "llm_prompt",
-        "description": "Product ID — required when type is 'sizes' (e.g., 'fries', 'coca-cola'). Not needed for toppings/sauces.",
-        "dynamic_variable": "",
-        "constant_value": "",
-        "enum": null,
-        "is_system_provided": false,
-        "required": false
       }
     ],
     "dynamic_variables": {

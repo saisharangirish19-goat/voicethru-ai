@@ -1,8 +1,12 @@
 import type { ReactNode } from 'react';
+import { redirect } from 'next/navigation';
+import { auth0 } from '@/lib/auth0';
 import { SidebarNav } from '@/components/dashboard/sidebar-nav';
 import { MobileTopBar, MobileBottomNav } from '@/components/dashboard/mobile-nav';
 
-export default function DashboardLayout({ children }: { children: ReactNode }) {
+export default async function DashboardLayout({ children }: { children: ReactNode }) {
+  const session = await auth0.getSession();
+  if (!session) redirect('/auth/login');
   return (
     <div className="flex h-screen overflow-hidden">
       {/* Desktop sidebar */}
