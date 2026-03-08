@@ -1,0 +1,255 @@
+[
+  {
+    "type": "webhook",
+    "name": "phone_get_cart",
+    "description": "Get the current cart contents and running total for this call. Always call this before any update or remove action to get the real line_item_ids.",
+    "disable_interruptions": false,
+    "force_pre_tool_speech": "auto",
+    "tool_call_sound": null,
+    "tool_call_sound_behavior": "auto",
+    "tool_error_handling_mode": "auto",
+    "execution_mode": "immediate",
+    "api_schema": {
+      "url": "https://voicethru-ai.vercel.app/api/phone-orders/get-cart",
+      "method": "POST",
+      "path_params_schema": [],
+      "query_params_schema": [],
+      "request_body_schema": {
+        "id": "body",
+        "type": "object",
+        "description": "Get cart request body",
+        "properties": [
+          {
+            "id": "session_id",
+            "type": "string",
+            "value_type": "llm_prompt",
+            "description": "Your session ID for this call. Use the value from SESSION_ID in your system prompt exactly as-is.",
+            "dynamic_variable": "",
+            "constant_value": "",
+            "enum": null,
+            "is_system_provided": false,
+            "required": true
+          }
+        ],
+        "required": false,
+        "value_type": "llm_prompt"
+      },
+      "request_headers": [],
+      "auth_connection": null
+    },
+    "assignments": [],
+    "response_timeout_secs": 20,
+    "dynamic_variables": {
+      "dynamic_variable_placeholders": {}
+    }
+  },
+  {
+    "type": "webhook",
+    "name": "phone_cart_apply",
+    "description": "Add, update, or remove items in the customer's cart. For burgers, always include the full toppings and sauces arrays (defaults unless customized). For items with sizes, always include the selected variant. Always call phone_get_cart before update or remove to get the real line_item_id.",
+    "disable_interruptions": false,
+    "force_pre_tool_speech": "auto",
+    "tool_call_sound": null,
+    "tool_call_sound_behavior": "auto",
+    "tool_error_handling_mode": "auto",
+    "execution_mode": "immediate",
+    "api_schema": {
+      "url": "https://voicethru-ai.vercel.app/api/phone-orders/cart-apply",
+      "method": "POST",
+      "path_params_schema": [],
+      "query_params_schema": [],
+      "request_body_schema": {
+        "id": "body",
+        "type": "object",
+        "description": "Cart apply request body",
+        "properties": [
+          {
+            "id": "session_id",
+            "type": "string",
+            "value_type": "llm_prompt",
+            "description": "Your session ID for this call. Use the value from SESSION_ID in your system prompt exactly as-is.",
+            "dynamic_variable": "",
+            "constant_value": "",
+            "enum": null,
+            "is_system_provided": false,
+            "required": true
+          },
+          {
+            "id": "action",
+            "type": "string",
+            "value_type": "llm_prompt",
+            "description": "The cart action: 'add' to add a new item, 'update' to change an existing item, 'remove' to delete an item.",
+            "dynamic_variable": "",
+            "constant_value": "",
+            "enum": ["add", "update", "remove"],
+            "is_system_provided": false,
+            "required": true
+          },
+          {
+            "id": "product_name",
+            "type": "string",
+            "value_type": "llm_prompt",
+            "description": "Name of the product as on the menu (e.g. 'Big Mac', 'Fries', 'Coca-Cola'). Required for 'add'.",
+            "dynamic_variable": "",
+            "constant_value": "",
+            "enum": null,
+            "is_system_provided": false,
+            "required": false
+          },
+          {
+            "id": "quantity",
+            "type": "number",
+            "value_type": "llm_prompt",
+            "description": "Quantity of the item. Defaults to 1.",
+            "dynamic_variable": "",
+            "constant_value": "",
+            "enum": null,
+            "is_system_provided": false,
+            "required": false
+          },
+          {
+            "id": "variant",
+            "type": "string",
+            "value_type": "llm_prompt",
+            "description": "Size/variant for sized items (e.g. 'Small', 'Medium', 'Large', 'Regular', 'Snack Size'). Always ask the customer before adding a sized item.",
+            "dynamic_variable": "",
+            "constant_value": "",
+            "enum": null,
+            "is_system_provided": false,
+            "required": false
+          },
+          {
+            "id": "toppings",
+            "type": "array",
+            "value_type": "llm_prompt",
+            "description": "Full list of toppings for burgers — include ALL desired toppings, omit unwanted ones. e.g. ['Lettuce', 'Onion', 'Cheddar Cheese']. Only for burgers.",
+            "dynamic_variable": "",
+            "constant_value": "",
+            "enum": null,
+            "is_system_provided": false,
+            "required": false,
+            "items": {
+              "id": "toppings_item",
+              "type": "string",
+              "value_type": "llm_prompt",
+              "description": "A topping name e.g. 'Lettuce', 'Tomato', 'Onion', 'Cheddar Cheese', 'White Cheese', 'Pickles'",
+              "dynamic_variable": "",
+              "constant_value": "",
+              "enum": null,
+              "is_system_provided": false,
+              "required": false
+            }
+          },
+          {
+            "id": "sauces",
+            "type": "array",
+            "value_type": "llm_prompt",
+            "description": "Full list of sauces for burgers — include ALL desired sauces. e.g. ['Big Mac Sauce']. Only for burgers.",
+            "dynamic_variable": "",
+            "constant_value": "",
+            "enum": null,
+            "is_system_provided": false,
+            "required": false,
+            "items": {
+              "id": "sauces_item",
+              "type": "string",
+              "value_type": "llm_prompt",
+              "description": "A sauce name e.g. 'Ketchup', 'Mustard', 'Mayonnaise', 'Big Mac Sauce'",
+              "dynamic_variable": "",
+              "constant_value": "",
+              "enum": null,
+              "is_system_provided": false,
+              "required": false
+            }
+          },
+          {
+            "id": "line_item_id",
+            "type": "string",
+            "value_type": "llm_prompt",
+            "description": "The unique ID of an existing cart line item. Required for 'update' or 'remove' — always call phone_get_cart first, never guess the ID.",
+            "dynamic_variable": "",
+            "constant_value": "",
+            "enum": null,
+            "is_system_provided": false,
+            "required": false
+          }
+        ],
+        "required": false,
+        "value_type": "llm_prompt"
+      },
+      "request_headers": [],
+      "auth_connection": null
+    },
+    "assignments": [],
+    "response_timeout_secs": 20,
+    "dynamic_variables": {
+      "dynamic_variable_placeholders": {}
+    }
+  },
+  {
+    "type": "webhook",
+    "name": "phone_place_order",
+    "description": "Place the customer's order. Only call after the customer has explicitly confirmed. Cart must not be empty. Returns a 4-digit order number to read back to the customer.",
+    "disable_interruptions": true,
+    "force_pre_tool_speech": "auto",
+    "tool_call_sound": null,
+    "tool_call_sound_behavior": "auto",
+    "tool_error_handling_mode": "auto",
+    "execution_mode": "immediate",
+    "api_schema": {
+      "url": "https://voicethru-ai.vercel.app/api/phone-orders/place-order",
+      "method": "POST",
+      "path_params_schema": [],
+      "query_params_schema": [],
+      "request_body_schema": {
+        "id": "body",
+        "type": "object",
+        "description": "Place order request body",
+        "properties": [
+          {
+            "id": "session_id",
+            "type": "string",
+            "value_type": "llm_prompt",
+            "description": "Your session ID for this call. Use the value from SESSION_ID in your system prompt exactly as-is.",
+            "dynamic_variable": "",
+            "constant_value": "",
+            "enum": null,
+            "is_system_provided": false,
+            "required": true
+          },
+          {
+            "id": "confirm",
+            "type": "boolean",
+            "value_type": "llm_prompt",
+            "description": "Set to true only when the customer has explicitly said yes to placing the order.",
+            "dynamic_variable": "",
+            "constant_value": "",
+            "enum": null,
+            "is_system_provided": false,
+            "required": true
+          },
+          {
+            "id": "customer_name",
+            "type": "string",
+            "value_type": "llm_prompt",
+            "description": "The customer's name as provided at the start of the call.",
+            "dynamic_variable": "",
+            "constant_value": "",
+            "enum": null,
+            "is_system_provided": false,
+            "required": false
+          }
+        ],
+        "required": false,
+        "value_type": "llm_prompt"
+      },
+      "request_headers": [],
+      "auth_connection": null
+    },
+    "assignments": [],
+    "response_timeout_secs": 20,
+    "dynamic_variables": {
+      "dynamic_variable_placeholders": {}
+    }
+  }
+]

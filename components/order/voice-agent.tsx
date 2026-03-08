@@ -13,7 +13,7 @@ import {
 } from '@/lib/cart-utils';
 import { products, toppings, sauces } from '@/lib/menu';
 import { storeConfig } from '@/lib/store-config';
-import { Mic, MicOff, Loader2 } from 'lucide-react';
+import { Mic, MicOff, Loader2, PhoneOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { upsertDraftOrder, confirmOrder, deleteOrder } from '@/lib/orders-db';
 
@@ -41,6 +41,7 @@ export const VoiceAgent = forwardRef<VoiceAgentHandle, {
   onItemAdded?: (productId: string, productImage: string | null) => void;
 }>(function VoiceAgent({ onHighlightProducts, onOrderPlaced, onShowCustomizations, onItemAdded }, ref) {
   const [status, setStatus] = useState<VoiceStatus>('idle');
+  const [isMuted, setIsMuted] = useState(false);
   const { setLanguage, t } = useLanguage();
   const { items, addItem, updateItemQuantity, updateItemDetails, removeItem, clearCart } = useCart();
   const hasCartItems = items.length > 0;
@@ -282,6 +283,7 @@ export const VoiceAgent = forwardRef<VoiceAgentHandle, {
   );
 
   const conversation = useConversation({
+    micMuted: isMuted,
     clientTools: {
       display_products: handleDisplayProducts,
       show_customizations: handleShowCustomizations,
@@ -293,6 +295,7 @@ export const VoiceAgent = forwardRef<VoiceAgentHandle, {
     onConnect: () => setStatus('connected'),
     onDisconnect: () => {
       setStatus('idle');
+      setIsMuted(false);
       tokenRef.current = null;
       fetchToken().catch(() => {});
       if (sessionIdRef.current && itemsRef.current.length === 0) {
@@ -316,6 +319,21 @@ export const VoiceAgent = forwardRef<VoiceAgentHandle, {
   }), [status, conversation]);
 
   const isSpeaking = conversation.isSpeaking;
+
+  // Debounce "listening" label to avoid rapid flicker between agent audio chunks
+  const [displaySpeaking, setDisplaySpeaking] = useState(false);
+  const speakingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (isSpeaking) {
+      if (speakingTimeoutRef.current) clearTimeout(speakingTimeoutRef.current);
+      setDisplaySpeaking(true);
+    } else {
+      speakingTimeoutRef.current = setTimeout(() => setDisplaySpeaking(false), 1500);
+    }
+    return () => {
+      if (speakingTimeoutRef.current) clearTimeout(speakingTimeoutRef.current);
+    };
+  }, [isSpeaking]);
 
 
   const toggleConversation = async () => {
@@ -341,6 +359,10 @@ export const VoiceAgent = forwardRef<VoiceAgentHandle, {
       tokenRef.current = null;
       setStatus('idle');
     }
+  };
+
+  const toggleMute = () => {
+    setIsMuted((prev) => !prev);
   };
 
   // Waveform bars config — 5 bars with staggered animation delays
@@ -398,16 +420,30 @@ export const VoiceAgent = forwardRef<VoiceAgentHandle, {
             {bars.map((bar, i) => (
               <div
                 key={i}
-                className="voice-bar w-[3.5px] rounded-full bg-primary"
-                style={{ animationDelay: bar.delay }}
+                className={cn('voice-bar w-[3.5px] rounded-full', isMuted ? 'bg-muted-foreground/40' : 'bg-primary')}
+                style={{ animationDelay: bar.delay, animationPlayState: isMuted ? 'paused' : 'running' }}
               />
             ))}
           </div>
 
           {/* Status text */}
           <span className="text-sm font-medium whitespace-nowrap select-none">
-            {isSpeaking ? t('ai_speaking') : t('listening')}
+            {isMuted ? 'Muted' : displaySpeaking ? t('ai_speaking') : t('listening')}
           </span>
+
+          {/* Mute button */}
+          <button
+            className={cn(
+              'flex items-center justify-center rounded-full h-11 w-11 shrink-0 cursor-pointer transition-colors',
+              isMuted
+                ? 'bg-yellow-500 text-white hover:bg-yellow-600'
+                : 'bg-muted text-muted-foreground hover:bg-muted/80',
+            )}
+            onClick={toggleMute}
+            aria-label={isMuted ? 'Unmute microphone' : 'Mute microphone'}
+          >
+            {isMuted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+          </button>
 
           {/* End button — integrated into the capsule */}
           <button
@@ -415,7 +451,7 @@ export const VoiceAgent = forwardRef<VoiceAgentHandle, {
             onClick={toggleConversation}
             aria-label="End voice session"
           >
-            <MicOff className="h-5 w-5" />
+            <PhoneOff className="h-5 w-5" />
           </button>
         </div>
       )}

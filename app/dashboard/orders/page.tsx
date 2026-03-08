@@ -15,7 +15,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { CheckCircle2, Clock, ShoppingBag, ChefHat, Bell, Trash2 } from 'lucide-react';
+import { CheckCircle2, Clock, ShoppingBag, ChefHat, Bell, Trash2, Phone, Car } from 'lucide-react';
 import type { CartLineItem } from '@/lib/cart-context';
 
 interface Order {
@@ -27,6 +27,8 @@ interface Order {
   total: number;
   itemCount: number;
   orderId?: string;
+  orderType?: 'drive-thru' | 'phone';
+  customerName?: string;
   createdAt?: { toDate: () => Date };
   updatedAt?: { toDate: () => Date };
 }
@@ -132,13 +134,31 @@ function OrderCard({ order }: { order: Order }) {
           ) : (
             <ShoppingBag className={`h-4 w-4 shrink-0 ${config.color}`} />
           )}
-          <span className={`text-sm font-semibold ${config.color}`}>
-            {order.orderId ?? config.label}
-          </span>
+          <div className="flex flex-col">
+            <span className={`text-sm font-semibold leading-tight ${config.color}`}>
+              {order.orderId ?? config.label}
+            </span>
+            {order.customerName && (
+              <span className="text-[11px] text-muted-foreground leading-tight">{order.customerName}</span>
+            )}
+          </div>
         </div>
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Clock className="h-3 w-3" />
-          {updatedAt ? timeAgo(updatedAt) : '—'}
+        <div className="flex items-center gap-2">
+          {order.orderType === 'phone' ? (
+            <span className="flex items-center gap-1 text-[10px] font-medium text-blue-500 bg-blue-500/10 border border-blue-500/20 rounded px-1.5 py-0.5">
+              <Phone className="h-2.5 w-2.5" />
+              Phone
+            </span>
+          ) : (
+            <span className="flex items-center gap-1 text-[10px] font-medium text-orange-500 bg-orange-500/10 border border-orange-500/20 rounded px-1.5 py-0.5">
+              <Car className="h-2.5 w-2.5" />
+              Drive-Thru
+            </span>
+          )}
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Clock className="h-3 w-3" />
+            {updatedAt ? timeAgo(updatedAt) : '—'}
+          </div>
         </div>
       </div>
 
