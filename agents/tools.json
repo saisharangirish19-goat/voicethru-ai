@@ -39,7 +39,7 @@
   {
     "type": "client",
     "name": "show_customizations",
-    "description": "Show available toppings, sauces, or sizes on the customer's screen. Only call when the customer asks about options (e.g., 'what toppings do you have?', 'what sizes?', 'what sauces are available?'). Do NOT call this automatically.",
+    "description": "Show available toppings, sauces, or sizes on the customer's screen. Always call with type 'sizes' when asking the customer to pick a size. Only call with type 'toppings' or 'sauces' when the customer explicitly asks about those options.",
     "disable_interruptions": false,
     "force_pre_tool_speech": "auto",
     "tool_call_sound": null,
@@ -201,6 +201,36 @@
     "expects_response": true,
     "response_timeout_secs": 10,
     "parameters": [],
+    "dynamic_variables": {
+      "dynamic_variable_placeholders": {}
+    }
+  },
+  {
+    "type": "client",
+    "name": "switch_language",
+    "description": "Switch the UI language. Call this immediately when you detect the customer is speaking a different language, before your first response to them. Supported: 'en' (English), 'fr' (French).",
+    "disable_interruptions": false,
+    "force_pre_tool_speech": "auto",
+    "tool_call_sound": null,
+    "tool_call_sound_behavior": "auto",
+    "tool_error_handling_mode": "auto",
+    "execution_mode": "immediate",
+    "assignments": [],
+    "expects_response": true,
+    "response_timeout_secs": 10,
+    "parameters": [
+      {
+        "id": "language",
+        "type": "string",
+        "value_type": "llm_prompt",
+        "description": "The language code to switch to: 'en' for English, 'fr' for French.",
+        "dynamic_variable": "",
+        "constant_value": "",
+        "enum": ["en", "fr"],
+        "is_system_provided": false,
+        "required": true
+      }
+    ],
     "dynamic_variables": {
       "dynamic_variable_placeholders": {}
     }

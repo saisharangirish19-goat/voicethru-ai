@@ -18,7 +18,7 @@ export function cartToAgentString(items: CartLineItem[]): string {
     if (item.toppings.length > 0) parts.push(`Toppings: ${item.toppings.join(', ')}`);
     if (item.sauces.length > 0) parts.push(`Sauces: ${item.sauces.join(', ')}`);
     const detail = parts.length > 0 ? ` (${parts.join(' | ')})` : '';
-    return `${item.quantity}x ${item.productName}${detail} — $${item.lineTotal.toFixed(2)}`;
+    return `${item.quantity}x ${item.productName}${detail} — $${item.lineTotal.toFixed(2)} [line_item_id: ${item.id}]`;
   });
 
   const totals = calculateTotals(items);

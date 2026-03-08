@@ -16,6 +16,8 @@ import { storeConfig } from '@/lib/store-config';
 import { Mic, MicOff, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { upsertDraftOrder, confirmOrder, deleteOrder } from '@/lib/orders-db';
+import { useLanguage } from '@/lib/language-context';
+import type { Language } from '@/lib/i18n';
 
 type VoiceStatus = 'idle' | 'connecting' | 'connected';
 
@@ -36,6 +38,7 @@ export const VoiceAgent = forwardRef<VoiceAgentHandle, {
   onItemAdded?: (productId: string, productImage: string | null) => void;
 }>(function VoiceAgent({ onHighlightProducts, onOrderPlaced, onShowCustomizations, onItemAdded }, ref) {
   const [status, setStatus] = useState<VoiceStatus>('idle');
+  const { setLanguage, t } = useLanguage();
   const { items, addItem, updateItemQuantity, updateItemDetails, removeItem, clearCart } = useCart();
   const hasCartItems = items.length > 0;
 
@@ -224,6 +227,16 @@ export const VoiceAgent = forwardRef<VoiceAgentHandle, {
     [addItem, updateItemQuantity, updateItemDetails, removeItem]
   );
 
+  const handleSwitchLanguage = useCallback(
+    (params: { language: string }) => {
+      console.log('[tool] switch_language', params);
+      const lang: Language = params.language === 'fr' ? 'fr' : 'en';
+      setLanguage(lang);
+      return JSON.stringify({ success: true, language: lang });
+    },
+    [setLanguage]
+  );
+
   const handleGetCart = useCallback(() => {
     console.log('[tool] get_cart');
     return cartToAgentString(itemsRef.current);
@@ -246,7 +259,7 @@ export const VoiceAgent = forwardRef<VoiceAgentHandle, {
       }
 
       const totals = calculateTotals(currentItems);
-      const orderId = `ORD-${Date.now().toString(36).toUpperCase()}`;
+      const orderId = String(Math.floor(1000 + Math.random() * 9000));
 
       if (sessionIdRef.current) {
         await confirmOrder(sessionIdRef.current, orderId, currentItems).catch(console.error);
@@ -272,6 +285,7 @@ export const VoiceAgent = forwardRef<VoiceAgentHandle, {
       cart_apply: handleCartApply,
       get_cart: handleGetCart,
       place_order: handlePlaceOrder,
+      switch_language: handleSwitchLanguage,
     },
     onConnect: () => setStatus('connected'),
     onDisconnect: () => {
@@ -367,7 +381,7 @@ export const VoiceAgent = forwardRef<VoiceAgentHandle, {
           </div>
           {status === 'idle' && (
             <span className="text-[11px] font-medium text-muted-foreground">
-              Tap to order
+              {t('tap_to_order')}
             </span>
           )}
         </div>
@@ -389,7 +403,7 @@ export const VoiceAgent = forwardRef<VoiceAgentHandle, {
 
           {/* Status text */}
           <span className="text-sm font-medium whitespace-nowrap select-none">
-            {isSpeaking ? 'AI Speaking' : 'Listening'}
+            {isSpeaking ? t('ai_speaking') : t('listening')}
           </span>
 
           {/* End button — integrated into the capsule */}

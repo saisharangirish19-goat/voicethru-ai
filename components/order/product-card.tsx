@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/lib/language-context';
+import { translateMenuItem } from '@/lib/i18n';
 
 interface Variant {
   id: string;
@@ -20,6 +22,7 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ name, image, price, highlighted, productId, variants }: ProductCardProps) {
+  const { language } = useLanguage();
   const [selectedVariant, setSelectedVariant] = useState<Variant | null>(
     variants && variants.length > 0 ? variants[0] : null
   );
@@ -31,7 +34,7 @@ export function ProductCard({ name, image, price, highlighted, productId, varian
       data-product-id={productId}
       className={cn(
         'flex flex-col overflow-hidden rounded-lg border bg-card transition-all duration-200 w-[calc(50%-6px)] sm:w-[calc(33.333%-8px)] lg:w-[calc(25%-9px)]',
-        highlighted && 'ring-2 ring-primary scale-[1.02] product-glow'
+        highlighted && 'product-highlight'
       )}
     >
       <div className="relative aspect-square bg-muted">
@@ -50,7 +53,7 @@ export function ProductCard({ name, image, price, highlighted, productId, varian
         )}
       </div>
       <div className="flex items-center justify-between gap-2 p-3">
-        <span className="text-sm font-medium truncate">{name}</span>
+        <span className="text-sm font-medium truncate">{translateMenuItem(name, language)}</span>
         <span className="shrink-0 text-sm font-semibold">${displayPrice.toFixed(2)}</span>
       </div>
       {variants && variants.length > 0 && (
@@ -66,7 +69,7 @@ export function ProductCard({ name, image, price, highlighted, productId, varian
                   : 'border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground'
               )}
             >
-              {v.name}
+              {translateMenuItem(v.name, language)}
             </button>
           ))}
         </div>
